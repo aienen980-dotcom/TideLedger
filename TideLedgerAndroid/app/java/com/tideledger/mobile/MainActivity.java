@@ -27,8 +27,20 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.Toast;
+
+import com.tideledger.mobile.game.economy.FileIo;
+import com.tideledger.mobile.game.economy.SaveStore;
+import com.tideledger.mobile.game.economy.Stash;
+import com.tideledger.mobile.game.items.ItemDb;
+import com.tideledger.mobile.game.items.ItemDef;
+import com.tideledger.mobile.game.ui.LobbyView;
+import com.tideledger.mobile.game.ui.StashPanel;
+import com.tideledger.mobile.game.ui.Theme;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.io.IOException;
 import java.io.OutputStream;
 
@@ -47,6 +59,11 @@ public final class MainActivity extends Activity implements SensorEventListener 
     private boolean rendering;
     private UpdateChecker updater;
     private BootView bootView;
+    private LobbyView lobby;
+    private StashPanel stashPanel;
+    private Stash stash;
+    private ItemDb itemDb;
+    private long raidEndAt;
     private float resolutionScale=1f;
     private long lastAdaptive;
     private long adaptiveHoldUntil;
@@ -61,6 +78,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
             if(!rendering)return;
             if(pacer.due(time)) surface.requestRender();
             adaptResolution(time);
+            watchRaid();
             Choreographer.getInstance().postFrameCallback(this);
         }
     };
@@ -110,6 +128,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
         layers.addView(bootView,new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,FrameLayout.LayoutParams.MATCH_PARENT));
         beginBoot(layers,bootView);
+        installGameLayer(layers);
         boolean upgraded=hud.applyVisualUpgrade(1,2);
         setGraphics(hud.frameLimit(),hud.quality());
         if(upgraded) toast("画面已加重：阴雨氛围 + 冷色分级，可在 设置 → 画面 调整");
@@ -388,4 +407,137 @@ public final class MainActivity extends Activity implements SensorEventListener 
         if (sound!=null) sound.close();
         super.onDestroy();
     }
+
+    // ---- 游戏层：大厅 / 仓库（新 UI，覆盖在旧 HUD 之上） ----
+
+    private void installGameLayer(FrameLayout layers) {
+        try {
+            itemDb = ItemDb.load(readAsset("data/guns.json"), readAsset("data/ammo.json"),
+                    readAsset("data/armor.json"), readAsset("data/loot.json"));
+        } catch (Exception e) {
+            toast("数据表加载失败: " + e.getMessage());
+            return;
+        }
+        FileIo io = new FileIo(new File(getFilesDir(), "game"));
+        List<String> warn = new ArrayList<>();
+        try {
+            stash = SaveStore.load(io, "stash.json", itemDb, warn);
+            if (stash.grid.isEmpty() && stash.money == 0) seedStash();
+        } catch (Exception e) {
+            stash = new Stash();
+            toast("存档读取失败，已新开档: " + e.getMessage());
+        }
+        if (stash != null && stash.grid.isEmpty() && stash.money == 0) seedStash();
+        if (!warn.isEmpty()) toast("存档提示: " + warn.get(0));
+
+        lobby = new LobbyView(this);
+        lobby.setListener(new LobbyView.Listener() {
+            @Override public void onDeploy() { deploy(); }
+            @Override public void onStash() { openStash(); }
+            @Override public void onTrader() { lobby.setHint("商人还在施工，先用仓库"); }
+        });
+        refreshLobby(null);
+        layers.addView(lobby, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        stashPanel = new StashPanel(this);
+        stashPanel.setVisibility(View.GONE);
+        layers.addView(stashPanel, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        stashPanel.bind(stash, itemDb, new StashPanel.Listener() {
+            @Override public void onClose() {
+                stashPanel.setVisibility(View.GONE);
+                lobby.setVisibility(View.VISIBLE);
+                refreshLobby(null);
+                saveStash();
+            }
+            @Override public void onSold(ItemDef item, int price) {
+                lobby.setState(stash.money, stash.grid.placements().size(), stash.raids, stash.extracts, stash.deaths);
+            }
+        });
+    }
+
+    private void seedStash() {
+        stash.money = 150000;
+        String[] start = {"w_ak74n", "ar_6b23", "ammo_545_ps", "ammo_545_bs", "l_bolts", "l_wires"};
+        for (String id : start) {
+            ItemDef def = itemDb.get(id);
+            if (def != null) stash.add(def);
+        }
+        saveStash();
+    }
+
+    private void refreshLobby(String hint) {
+        if (lobby == null || stash == null) return;
+        lobby.setState(stash.money, stash.grid.placements().size(), stash.raids, stash.extracts, stash.deaths);
+        if (hint != null) lobby.setHint(hint);
+    }
+
+    private void deploy() {
+        if (stash == null) return;
+        lobby.setVisibility(View.GONE);
+        raidEndAt = 0;
+        renderer.command(1, 0, 0, 0);   // tide::Deploy
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            RaidDriver.Frame f = driver.latest();
+            if (f != null && (int) f.data[0] == 0) renderer.command(1, 0, 0, 0);
+        }, 200);
+    }
+
+    private void openStash() {
+        if (stashPanel == null) return;
+        lobby.setVisibility(View.GONE);
+        stashPanel.setVisibility(View.VISIBLE);
+        stashPanel.flash("");
+    }
+
+    /** 每帧检查战局是否结束；结束时回大厅并结算。 */
+    private void watchRaid() {
+        if (lobby == null || lobby.getVisibility() == View.VISIBLE) return;
+        RaidDriver.Frame f = driver.latest();
+        if (f == null) return;
+        int phase = (int) f.data[0];
+        if (phase >= 2) {
+            long now = System.nanoTime();
+            if (raidEndAt == 0) raidEndAt = now;
+            else if (now - raidEndAt > 1_200_000_000L) finishRaid(phase);
+        } else {
+            raidEndAt = 0;
+        }
+    }
+
+    private void finishRaid(int phase) {
+        raidEndAt = 0;
+        stash.raids++;
+        if (phase == 2) stash.extracts++; else stash.deaths++;
+        saveStash();
+        refreshLobby(phase == 2 ? "撤离成功，战利品已入仓" : "行动失败，装备留在图里");
+        lobby.setVisibility(View.VISIBLE);
+    }
+
+    private void saveStash() {
+        if (stash == null) return;
+        try {
+            SaveStore.save(new FileIo(new File(getFilesDir(), "game")), "stash.json", stash);
+        } catch (Exception e) {
+            toast("存档写入失败: " + e.getMessage());
+        }
+    }
+
+    private String readAsset(String name) throws Exception {
+        InputStream in = getAssets().open(name);
+        try {
+            byte[] buf = new byte[(int) Math.max(16, in.available())];
+            int n = 0;
+            while (n < buf.length) {
+                int r = in.read(buf, n, buf.length - n);
+                if (r < 0) break;
+                n += r;
+            }
+            return new String(buf, 0, n, "UTF-8");
+        } finally {
+            in.close();
+        }
+    }
+
 }
