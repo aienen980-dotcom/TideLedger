@@ -1,0 +1,13 @@
+Photogrammetry texture maps used with the Poly Haven CC0 asset license
+https://polyhaven.com/license
+
+Worn Asphalt by Amal Kumar
+https://polyhaven.com/a/worn_asphalt
+
+Concrete by Rob Tuytel
+https://polyhaven.com/a/concrete
+
+Rusty Painted Metal
+https://polyhaven.com/a/rusty_painted_metal
+
+Mobile maps are resampled and repacked. Derived paints, signs and scene meshes are part of the Tide Ledger project.

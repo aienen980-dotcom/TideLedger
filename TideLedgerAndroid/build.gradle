@@ -1,0 +1,4 @@
+tasks.register('assembleDebug', Exec) {
+    workingDir(rootDir)
+    commandLine 'bash', 'tools/build-apk.sh'
+}

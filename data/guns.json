@@ -1,0 +1,9 @@
+{
+  "guns": [
+    {"id":"w_ak74n","name":"AK-74N","caliber":"545","rpm":650,"damage":20,"recoil":58,"price":12000,"w":4,"h":2},
+    {"id":"w_m4a1","name":"M4A1","caliber":"556","rpm":800,"damage":19,"recoil":45,"price":24000,"w":4,"h":2},
+    {"id":"w_mp5","name":"MP5","caliber":"9mm","rpm":800,"damage":16,"recoil":32,"price":9000,"w":3,"h":2},
+    {"id":"w_svd","name":"SVD","caliber":"762r","rpm":240,"damage":42,"recoil":90,"price":31000,"w":5,"h":2},
+    {"id":"w_m870","name":"M870","caliber":"12g","rpm":80,"damage":60,"recoil":110,"price":8000,"w":4,"h":2}
+  ]
+}
