@@ -1,0 +1,19 @@
+{
+  "loot": [
+    {"id":"l_bolts","name":"螺栓","price":1800,"w":1,"h":1},
+    {"id":"l_wires","name":"电线束","price":6200,"w":1,"h":2},
+    {"id":"l_salewa","name":"止血带","price":3400,"w":1,"h":1},
+    {"id":"l_ifak","name":"IFAK 急救包","price":14000,"w":1,"h":1},
+    {"id":"l_gpu","name":"显卡","price":42000,"w":2,"h":1},
+    {"id":"l_ledx","name":"LEDX","price":88000,"w":1,"h":1},
+    {"id":"l_bitcoin","name":"物理比特币","price":95000,"w":1,"h":1},
+    {"id":"l_relay","name":"军用继电器","price":21000,"w":1,"h":2},
+    {"id":"l_fuel","name":"燃料罐","price":34000,"w":2,"h":3},
+    {"id":"l_screw","name":"螺母","price":900,"w":1,"h":1},
+    {"id":"l_duct","name":"胶带","price":2100,"w":1,"h":1},
+    {"id":"l_mag_ak","name":"AK 弹匣","price":4800,"w":1,"h":2},
+    {"id":"l_parts","name":"精密零件","price":26000,"w":2,"h":2},
+    {"id":"l_chip","name":"保密芯片","price":56000,"w":1,"h":1},
+    {"id":"l_docs","name":"加密资料","price":12000,"w":1,"h":1}
+  ]
+}

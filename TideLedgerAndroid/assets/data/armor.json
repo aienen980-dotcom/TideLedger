@@ -1,0 +1,7 @@
+{
+  "armor": [
+    {"id":"ar_paca","name":"PACA 软甲","class":2,"durability":40,"price":8000,"w":2,"h":2},
+    {"id":"ar_6b23","name":"6B23 防弹衣","class":4,"durability":85,"price":26000,"w":3,"h":3},
+    {"id":"ar_slick","name":"Slick 重型甲","class":6,"durability":80,"price":68000,"w":3,"h":3}
+  ]
+}

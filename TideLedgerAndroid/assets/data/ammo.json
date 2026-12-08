@@ -1,0 +1,10 @@
+{
+  "ammo": [
+    {"id":"ammo_545_ps","name":"5.45 PS","caliber":"545","pen":20,"dmg":20,"price":30,"w":1,"h":1},
+    {"id":"ammo_545_bs","name":"5.45 BS","caliber":"545","pen":51,"dmg":40,"price":900,"w":1,"h":1},
+    {"id":"ammo_556_m855","name":"5.56 M855","caliber":"556","pen":20,"dmg":19,"price":35,"w":1,"h":1},
+    {"id":"ammo_9mm_pst","name":"9x19 PST","caliber":"9mm","pen":20,"dmg":16,"price":25,"w":1,"h":1},
+    {"id":"ammo_762r_lps","name":"7.62x54R LPS","caliber":"762r","pen":41,"dmg":42,"price":300,"w":1,"h":1},
+    {"id":"ammo_12g_buck","name":"12/70 鹿弹","caliber":"12g","pen":9,"dmg":60,"price":80,"w":1,"h":1}
+  ]
+}
