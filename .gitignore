@@ -1,0 +1,27 @@
+# 签名密钥，绝不入库
+keys/*.p12
+keys/*.jks
+keys/*.keystore
+*.p12
+
+# 构建产物
+build/
+dist/
+*.apk
+*.apks
+*.aab
+*.dex
+*.o
+*.so
+*.class
+*.log
+
+# 工具链 / 本地环境
+tools/
+local.properties
+.env
+
+# 杂项
+__pycache__/
+*.pyc
+.DS_Store
