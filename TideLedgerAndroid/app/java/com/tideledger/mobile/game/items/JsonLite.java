@@ -6,13 +6,13 @@ import java.util.List;
 import java.util.Map;
 
 /** 极简 JSON 解析，够读配置表用；不依赖 android。 */
-final class JsonLite {
+public final class JsonLite {
     private final String s;
     private int i;
 
     private JsonLite(String s) { this.s = s; }
 
-    static Object parse(String text) {
+    public static Object parse(String text) {
         JsonLite p = new JsonLite(text);
         p.ws();
         Object v = p.value();
