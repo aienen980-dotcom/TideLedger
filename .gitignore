@@ -17,7 +17,7 @@ dist/
 *.log
 
 # 工具链 / 本地环境
-tools/
+/tools/
 local.properties
 .env
 
